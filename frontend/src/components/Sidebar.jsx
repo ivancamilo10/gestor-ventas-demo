@@ -20,6 +20,9 @@ export default function Sidebar() {
       <NavLink to="/clientes" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
         Clientes
       </NavLink>
+      <NavLink to="/ventas" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+  Historial de ventas
+</NavLink>
       <NavLink to="/ventas/nueva" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
         Nueva venta
       </NavLink>

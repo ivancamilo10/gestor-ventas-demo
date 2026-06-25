@@ -2,13 +2,34 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 
+router.get('/', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        v.id,
+        v.cliente_id,
+        c.nombre AS cliente_nombre,
+        v.total,
+        v.metodo_pago,
+        v.created_at
+      FROM ventas v
+      LEFT JOIN clientes c ON c.id = v.cliente_id
+      ORDER BY v.id DESC
+    `);
+
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: 'Error al listar ventas' });
+  }
+});
+
 router.post('/', async (req, res) => {
   const client = await pool.connect();
 
   try {
     const { cliente_id, metodo_pago, items } = req.body;
 
-    if (!items || !items.length) {
+    if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'La venta debe incluir items' });
     }
 
@@ -18,6 +39,10 @@ router.post('/', async (req, res) => {
     const detalles = [];
 
     for (const item of items) {
+      if (!item.producto_id || !item.cantidad || Number(item.cantidad) <= 0) {
+        throw new Error('Cada item debe incluir producto_id y una cantidad válida');
+      }
+
       const productoResult = await client.query(
         'SELECT * FROM productos WHERE id = $1',
         [item.producto_id]
@@ -29,7 +54,7 @@ router.post('/', async (req, res) => {
 
       const producto = productoResult.rows[0];
 
-      if (producto.stock < item.cantidad) {
+      if (Number(producto.stock) < Number(item.cantidad)) {
         throw new Error(`Stock insuficiente para ${producto.nombre}`);
       }
 
@@ -39,7 +64,7 @@ router.post('/', async (req, res) => {
 
       detalles.push({
         producto_id: item.producto_id,
-        cantidad: item.cantidad,
+        cantidad: Number(item.cantidad),
         precio_unitario: precioUnitario,
         subtotal
       });
@@ -56,7 +81,13 @@ router.post('/', async (req, res) => {
       await client.query(
         `INSERT INTO venta_detalles (venta_id, producto_id, cantidad, precio_unitario, subtotal)
          VALUES ($1, $2, $3, $4, $5)`,
-        [venta.id, detalle.producto_id, detalle.cantidad, detalle.precio_unitario, detalle.subtotal]
+        [
+          venta.id,
+          detalle.producto_id,
+          detalle.cantidad,
+          detalle.precio_unitario,
+          detalle.subtotal
+        ]
       );
 
       await client.query(
@@ -66,9 +97,23 @@ router.post('/', async (req, res) => {
     }
 
     await client.query('COMMIT');
-    res.status(201).json({ message: 'Venta registrada', venta_id: venta.id, total });
+
+    res.status(201).json({
+      message: 'Venta registrada',
+      venta_id: venta.id,
+      total
+    });
   } catch (error) {
     await client.query('ROLLBACK');
+
+    if (
+      error.message.includes('no existe') ||
+      error.message.includes('Stock insuficiente') ||
+      error.message.includes('cantidad válida')
+    ) {
+      return res.status(400).json({ error: error.message });
+    }
+
     res.status(500).json({ error: error.message || 'Error al registrar venta' });
   } finally {
     client.release();

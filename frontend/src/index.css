@@ -297,17 +297,18 @@ select {
   padding: 18px;
   border-radius: 18px;
   background: rgba(8, 15, 27, 0.88);
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: var(--shadow);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+  color: var(--text);
 }
 
 .client-card h4 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: var(--text);
 }
 
 .client-card p {
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--muted);
 }
 

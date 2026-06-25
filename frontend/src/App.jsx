@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Productos from './pages/Productos';
 import Clientes from './pages/Clientes';
 import NuevaVenta from './pages/NuevaVenta';
+import Ventas from './pages/Ventas';
 import Reportes from './pages/Reportes';
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="productos" element={<Productos />} />
         <Route path="clientes" element={<Clientes />} />
+        <Route path="ventas" element={<Ventas />} />
         <Route path="ventas/nueva" element={<NuevaVenta />} />
         <Route path="reportes" element={<Reportes />} />
       </Route>

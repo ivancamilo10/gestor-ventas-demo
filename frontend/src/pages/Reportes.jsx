@@ -3,14 +3,16 @@ import api from '../services/api';
 
 export default function Reportes() {
   const [resumen, setResumen] = useState({
-    total_ventas: 0,
+    productos: 0,
+    clientes: 0,
+    ventas: 0,
     monto_total: 0,
-    productos_registrados: 0,
-    clientes_registrados: 0
+    stock_bajo: 0
   });
 
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(true);
+
 
   const pageStyle = {
     color: '#f8fbff'
@@ -54,7 +56,7 @@ export default function Reportes() {
     margin: 0
   };
 
-  useEffect(() => {
+   useEffect(() => {
     cargarResumen();
   }, []);
 
@@ -62,12 +64,15 @@ export default function Reportes() {
     try {
       setLoading(true);
       setErrorMsg('');
-      const { data } = await api.get('/reportes/resumen');
+
+      const { data } = await api.get('/dashboard/resumen');
+
       setResumen({
-        total_ventas: data?.total_ventas ?? 0,
+        productos: data?.productos ?? 0,
+        clientes: data?.clientes ?? 0,
+        ventas: data?.ventas ?? 0,
         monto_total: data?.monto_total ?? 0,
-        productos_registrados: data?.productos_registrados ?? 0,
-        clientes_registrados: data?.clientes_registrados ?? 0
+        stock_bajo: data?.stock_bajo ?? 0
       });
     } catch (error) {
       console.error('Error cargando reportes:', error);
@@ -78,33 +83,59 @@ export default function Reportes() {
   };
 
   return (
-    <div style={pageStyle}>
-      <h2 style={titleStyle}>Reportes</h2>
+    <div>
+      <h2 className="page-title">Reportes</h2>
 
-      <section style={panelStyle}>
-        {loading && <p style={mutedStyle}>Cargando reportes...</p>}
-        {errorMsg && <p style={errorStyle}>{errorMsg}</p>}
+      {loading && (
+        <section className="section-card solid-panel">
+          <p style={{ margin: 0, color: 'var(--muted)' }}>Cargando reportes...</p>
+        </section>
+      )}
 
-        {!loading && !errorMsg && (
-          <>
-            <p style={lineStyle}>
-              <span style={strongStyle}>Total de ventas:</span> {resumen.total_ventas}
+      {errorMsg && (
+        <section className="section-card solid-panel">
+          <div className="error-box">{errorMsg}</div>
+        </section>
+      )}
+
+      {!loading && !errorMsg && (
+        <>
+          <div className="kpi-grid">
+            <div className="kpi-card glass-panel">
+              <h3>Ventas registradas</h3>
+              <p>{resumen.ventas}</p>
+            </div>
+
+            <div className="kpi-card glass-panel">
+              <h3>Monto total</h3>
+              <p>${Number(resumen.monto_total).toLocaleString()}</p>
+            </div>
+
+            <div className="kpi-card glass-panel">
+              <h3>Productos</h3>
+              <p>{resumen.productos}</p>
+            </div>
+
+            <div className="kpi-card glass-panel">
+              <h3>Clientes</h3>
+              <p>{resumen.clientes}</p>
+            </div>
+
+            <div className="kpi-card glass-panel">
+              <h3>Stock bajo</h3>
+              <p>{resumen.stock_bajo}</p>
+            </div>
+          </div>
+
+          <section className="section-card solid-panel">
+            <p style={{ margin: 0, color: 'var(--muted)' }}>
+              Este resumen concentra el estado comercial actual del sistema:
+              cantidad de ventas registradas, monto acumulado, clientes,
+              productos y alertas de inventario bajo.
             </p>
-
-            <p style={lineStyle}>
-              <span style={strongStyle}>Monto total:</span> ${Number(resumen.monto_total).toLocaleString()}
-            </p>
-
-            <p style={lineStyle}>
-              <span style={strongStyle}>Productos registrados:</span> {resumen.productos_registrados}
-            </p>
-
-            <p style={{ ...lineStyle, marginBottom: 0 }}>
-              <span style={strongStyle}>Clientes registrados:</span> {resumen.clientes_registrados}
-            </p>
-          </>
-        )}
-      </section>
+          </section>
+        </>
+      )}
     </div>
   );
 }
